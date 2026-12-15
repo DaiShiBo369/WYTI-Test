@@ -13,7 +13,7 @@
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
+        if (window.tailwind) tailwind.config = {
             theme: {
                 extend: {
                     colors: {
@@ -315,14 +315,14 @@
                     </div>
                     <h1 class="text-4xl md:text-5xl font-bold text-primary-900 mb-4">WYTI 未央专业选择测试</h1>
                     <p class="text-xl text-gray-600">发现最适合你的专业方向</p>
-                    <p id="visitor-counter-text" class="text-sm md:text-base text-primary-700 mt-3">正在统计羊群序号...</p>
+                    <p id="visitor-counter-text" class="text-sm md:text-base text-primary-700 mt-3">正在读取答卷数...</p>
                 </div>
 
                 <div class="mb-8">
                     <h2 class="text-2xl font-semibold text-primary-800 mb-4"><span class="emoji-bounce">🧭</span> 关于这个测试</h2>
                     <p class="text-gray-600 mb-4">
                         WYTI 未央专业选择测试旨在帮助你发现最适合自己性格特点和兴趣爱好的专业方向。
-                        通过回答 20 道选择题，我们将分析你在<strong>实践制造力</strong>、<strong>数字编程力</strong>、<strong>物理理论力</strong>、
+                        通过回答 <span id="welcome-count"></span> 道选择题，我们将分析你在<strong>实践操作力</strong>、<strong>数字编程力</strong>、<strong>微观理论力</strong>、
                         <strong>系统思维力</strong>、<strong>社会价值感</strong>五个维度的表现，为你推荐最匹配的专业领域。
                     </p>
                     <p class="text-gray-600">
@@ -333,7 +333,7 @@
                 <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
                     <div class="glass rounded-xl p-5 text-center">
                         <div class="text-3xl mb-2">🔧</div>
-                        <h3 class="font-semibold text-primary-800 text-sm mb-1">实践制造力</h3>
+                        <h3 class="font-semibold text-primary-800 text-sm mb-1">实践操作力</h3>
                         <p class="text-xs text-gray-600">动手能力与空间想象</p>
                     </div>
                     <div class="glass rounded-xl p-5 text-center">
@@ -343,7 +343,7 @@
                     </div>
                     <div class="glass rounded-xl p-5 text-center">
                         <div class="text-3xl mb-2">⚛️</div>
-                        <h3 class="font-semibold text-primary-800 text-sm mb-1">物理理论力</h3>
+                        <h3 class="font-semibold text-primary-800 text-sm mb-1">微观理论力</h3>
                         <p class="text-xs text-gray-600">原理推导与微观洞察</p>
                     </div>
                     <div class="glass rounded-xl p-5 text-center">
@@ -359,6 +359,10 @@
                 </div>
 
                 <div class="text-center">
+                    <label class="block text-sm text-gray-600 mb-4">
+                        <input type="checkbox" id="allow-upload" autocomplete="off">
+                        自愿向 Supabase 提交本次选项、分数、推荐结果、浏览器信息及随机访客标识，用于统计。未勾选也可完成测试。
+                    </label>
                     <button id="start-button" class="bg-gradient-to-r from-sky-500 to-sky-400 hover:from-sky-600 hover:to-sky-500 text-white font-semibold py-3 px-8 rounded-full shadow-lg transform transition hover:scale-105">
                         开始测试 <span class="emoji-bounce">🚀</span>
                     </button>
@@ -371,7 +375,7 @@
             <div class="glass rounded-3xl p-8 md:p-12 shadow-xl">
                 <div class="mb-6">
                     <div class="flex justify-between items-center mb-2">
-                        <span class="text-sm font-medium text-gray-600">问题 <span id="current-question">1</span> / <span id="total-questions">20</span></span>
+                        <span class="text-sm font-medium text-gray-600">问题 <span id="current-question">1</span> / <span id="total-questions"></span></span>
                         <span id="question-category" class="text-sm font-medium text-primary-700">能力倾向</span>
                     </div>
                     <div class="w-full bg-gray-200 rounded-full h-2.5">
@@ -433,7 +437,7 @@
 
                                 <!-- ==================== 院训展示区（醒目位置）==================== -->
                                 <div id="result-motto" class="motto-box" style="display:none">
-                                    <div class="motto-label">院 训</div>
+                                    <div class="motto-label">方向寄语</div>
                                     <div class="motto-text">自强不息，厚德载物</div>
                                 </div>
                             </div>
@@ -447,12 +451,12 @@
                     </div>
 
                     <!-- ==================== 五维定量分数条形图（0-100）==================== -->
-                    <h3 class="text-xl font-semibold text-primary-900 mb-4">🎚️ 你的五维能力分布</h3>
+                    <h3 class="text-xl font-semibold text-primary-900 mb-4">🎚️ 五维倾向（个人最高维为 100%）</h3>
                     <div id="dimensions-container" class="space-y-4 mb-8"></div>
 
                     <!-- 五维雷达图（max=60） -->
                     <div class="mb-8">
-                        <h3 class="text-xl font-semibold text-primary-900 mb-4">📡 你的能力雷达图</h3>
+                        <h3 class="text-xl font-semibold text-primary-900 mb-4">📡 倾向雷达图（同图最高值为 100）</h3>
                         <div class="flex justify-center bg-white/50 rounded-2xl p-4">
                             <canvas id="radarChart" width="360" height="360"></canvas>
                         </div>
@@ -460,7 +464,7 @@
 
                     <!-- Top 专业匹配度 -->
                     <div class="mb-8">
-                        <h3 class="text-xl font-semibold text-primary-900 mb-4">🏆 专业匹配度排行</h3>
+                        <h3 class="text-xl font-semibold text-primary-900 mb-4">🏆 专业画像相似度（非录取概率）</h3>
                         <div id="top-matches-container" class="space-y-3"></div>
                     </div>
 
@@ -521,7 +525,7 @@
                         本测试结果仅供兴趣参考，不构成专业分流、招生录取或就业决策建议。
                     </p>
                     <p class="text-sm text-gray-600 mb-2">
-                        为优化测试体验，系统会记录匿名作答数据（如维度分数与题目选项），用于统计分析与功能改进，不会主动收集姓名、手机号等直接身份信息。
+                        仅在开始前勾选同意后才提交本次答卷。页面还会读取答卷数与历史均值。
                     </p>
                     <p class="text-sm text-gray-600">
                         如需反馈或申请删除相关记录，请联系维护者：
@@ -532,6 +536,6 @@
         </div>
     </div>
 
-    <script src="test.js?v=20260513f"></script>
+    <script type="module" src="test.js?v=2"></script>
 </body>
 </html>

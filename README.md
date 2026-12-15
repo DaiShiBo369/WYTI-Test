@@ -3,15 +3,24 @@
 WYTI 是一个面向未央书院学生的专业倾向测试网页应用。  
 项目采用纯前端静态站点方案（`index.html` + `test.js`），通过 Supabase 存储测评结果，并在结果页与分享图中展示数据可视化。
 
+## v2 计分与测试
+
+- 以 catalog.mjs 的 24 道题为准。每题 3 分，五维合计 72 分。engine.mjs 读取最终选择并计算余弦相似度，完全同分按画像配置顺序展示。集成电路与其他方向同规则。原门槛要求两个维度占比之和至少 125%，现已删除。
+- 第一、二名有预设方向且相对第一名的差距不超过 12% 时推荐交叉方向。否则允许第三名在落后第二名不超过 1 个百分点时参与同样判定。保留原排名，强调实际匹配的专业。该补充规则使机械工程与工业工程有机会组合。阈值是产品规则，未经心理测量学验证。
+- 结果页标签以个人最高维为 100。比较雷达图以两组数据中的共同最高维为 100，历史值不打折。专业条宽等于显示的相似度。
+- v2 的 answers[i] 是 question_order[i] 对应题在题库内从零开始的原选项序号。分析时按 test_version 分组。旧 v1 只记录乱序后位置，不能据此还原原选项。请先核对数据库允许版本值 v2。历史均值和计数仍使用已有聚合口径，计数代表已收录答卷，不代表人数。
+- Node.js 20+ 执行 `node --test engine.test.mjs`，覆盖 19 个结果、顺序、改答与异常输入。执行 `node simulate.mjs 200000` 可重复模拟均匀随机选择。旧命令 `python test.py` 转调同一模块，需要安装 Node.js。仓库的 .js.txt 文件是小程序历史草稿，网页不加载。
+- 用静态服务器测试，确保 .mjs 以 JavaScript MIME 提供。依次验证不勾选、勾选、返回改答、连点切题、重测、断开统计服务和 Chart.js、生成图片和扫码。使用模拟接口验证上传，避免污染真实数据。
+
 ## 技术栈总览
 
-- 前端基础：`HTML5` + `CSS3` + `Vanilla JavaScript (IIFE)`
+- 前端基础：`HTML5` + `CSS3` + `ES modules`
 - UI 体系：`Tailwind CSS (CDN)` + 自定义样式动画
 - 图标与字体：`Font Awesome` + `Google Fonts (Inter)`
 - 图表可视化：`Chart.js`（网页雷达图）
 - 数据存储：`Supabase`（REST API + RPC）
 - 分享图生成：浏览器 `Canvas API`（前端本地生成 PNG）
-- 二维码生成：第三方二维码 API（多提供商回退）
+- 二维码生成：本地固定图片 images/wyti-qr.png（更换域名时同步更换图片和 shareLandingUrl）
 - 分享能力：`Web Share API`（支持时直接分享文件）+ 本地下载回退
 - 部署形态：静态站点（可配 GitHub Pages / 任意静态托管）
 
@@ -25,14 +34,14 @@ WYTI 是一个面向未央书院学生的专业倾向测试网页应用。
   - Top 匹配度排行
   - 优势维度与发展建议
 - 一键生成分享图（含头像/徽章/能力标签/二维码/历史均值雷达叠加）
-- 结果上传与访客计数（Supabase）
+- 结果上传与答卷计数（Supabase）
 
 ## 项目结构
 
 ```text
 WYTI/
 ├─ index.html              # 页面结构、Tailwind 配置、CDN 依赖
-├─ test.js                 # 题库、算法、渲染、数据库交互、分享图逻辑
+├─ test.js                 # 页面状态、渲染、数据库交互、分享图逻辑
 ├─ images/                 # 吉祥物、徽章、背景图等静态资源
 ├─ CNAME                   # 自定义域名（如使用 GitHub Pages）
 └─ README.md
@@ -64,12 +73,12 @@ WYTI/
 - `supabaseUrl`
 - `supabaseAnonKey`
 - `tableName`（默认 `wyti_results`）
-- `countRpcName`（访客计数 RPC）
+- `countRpcName`（答卷计数 RPC）
 - `averageRpcName`（历史均值 RPC，默认 `get_wyti_average_scores`）
 
 ### 数据写入
 
-- 结果页计算完成后，会将结果 payload 写入 Supabase 表
+- 仅当用户在开始前主动勾选统计时才会上传本次结果，重测恢复为未勾选
 - 包含推荐结果、五维分数、题目顺序、用户答案等字段
 
 ### 历史均值（推荐数据库预聚合）
@@ -79,7 +88,7 @@ WYTI/
 
 建议提供 RPC：
 
-- `get_wyti_results_count`：返回总记录数（访客计数）
+- `get_wyti_results_count`：返回总记录数（答卷计数）
 - `get_wyti_average_scores`：返回 M/D/P/S/V 平均值（历史回答均值）
 
 ## 分享图机制
@@ -101,7 +110,7 @@ WYTI/
 
 - 生产环境建议开启数据库端聚合缓存，关闭前端回退聚合
 - 匿名 key 仅保留必要权限，避免开放明细读取
-- 若使用第三方二维码 API，建议保留双提供商回退
+- 用手机扫码核对海报指向测试首页
 
 ## 参与者
 
